@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0d0d1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Estado Servicios">
+<title>Estado de Servicios</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a14;
+    --bg2: #111120;
+    --bg3: #191928;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8e8f0;
+    --text2: rgba(232,232,240,0.55);
+    --text3: rgba(232,232,240,0.3);
+    --green: #00e5b0;
+    --green-dim: rgba(0,229,176,0.12);
+    --green-border: rgba(0,229,176,0.25);
+    --red: #ff4d6d;
+    --red-dim: rgba(255,77,109,0.1);
+    --red-border: rgba(255,77,109,0.25);
+    --orange: #ff9f43;
+    --orange-dim: rgba(255,159,67,0.1);
+    --orange-border: rgba(255,159,67,0.25);
+    --gray: #6c6c8a;
+    --gray-dim: rgba(108,108,138,0.1);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100dvh;
+    overscroll-behavior: none;
+  }
+
+  /* Header */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(10,10,20,0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 0.5px solid var(--border);
+    padding: 14px 16px 12px;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .logo {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00e5b0, #00a8ff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .logo svg { display: block; }
+
+  .app-title {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    color: var(--text);
+  }
+
+  .app-sub {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.05em;
+    margin-top: 1px;
+  }
+
+  .refresh-btn {
+    margin-left: auto;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg3);
+    border: 0.5px solid var(--border2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .refresh-btn:active { background: var(--bg2); transform: scale(0.95); }
+  .refresh-btn svg { transition: transform 0.4s; }
+  .refresh-btn.spinning svg { animation: spin 0.7s linear infinite; }
+
+  /* URL Input */
+  .url-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .url-input {
+    flex: 1;
+    background: var(--bg3);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    outline: none;
+    min-width: 0;
+    transition: border-color 0.15s;
+  }
+  .url-input:focus { border-color: rgba(0,229,176,0.4); }
+  .url-input::placeholder { color: var(--text3); }
+
+  .load-btn {
+    background: var(--green);
+    color: #001a12;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'Space Grotesk', sans-serif;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .load-btn:active { opacity: 0.8; transform: scale(0.97); }
+
+  /* Overall status */
+  .overall {
+    margin: 12px 16px;
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.3s;
+  }
+  .overall.ok { background: var(--green-dim); border: 0.5px solid var(--green-border); color: var(--green); }
+  .overall.down { background: var(--red-dim); border: 0.5px solid var(--red-border); color: var(--red); }
+  .overall.warn { background: var(--orange-dim); border: 0.5px solid var(--orange-border); color: var(--orange); }
+  .overall.idle { background: var(--bg2); border: 0.5px solid var(--border); color: var(--text3); }
+
+  .overall-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .overall-info { flex: 1; }
+  .overall-label { font-size: 14px; font-weight: 600; }
+  .overall-count { font-size: 11px; opacity: 0.7; margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+
+  /* Stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 0 16px;
+    margin-bottom: 4px;
+  }
+
+  .stat-card {
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-num.green { color: var(--green); }
+  .stat-num.red { color: var(--red); }
+  .stat-num.gray { color: var(--gray); }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* Group */
+  .group-label {
+    padding: 16px 16px 6px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Monitor card */
+  .monitor {
+    margin: 4px 16px;
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: border-color 0.2s;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .monitor.status-up { border-left: 2px solid var(--green); }
+  .monitor.status-down { border-left: 2px solid var(--red); }
+  .monitor.status-warn { border-left: 2px solid var(--orange); }
+  .monitor.status-maint { border-left: 2px solid var(--gray); }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .dot.up { background: var(--green); }
+  .dot.up::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    background: rgba(0,229,176,0.2);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  .dot.down { background: var(--red); }
+  .dot.warn { background: var(--orange); }
+  .dot.maint { background: var(--gray); }
+
+  .monitor-info { flex: 1; min-width: 0; }
+  .monitor-name {
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+  }
+
+  .monitor-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 3px;
+  }
+
+  .ping {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+  }
+
+  .uptime-mini {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+  }
+
+  /* Heartbeat bars */
+  .hb-bars {
+    display: flex;
+    gap: 2px;
+    align-items: flex-end;
+    height: 22px;
+    flex-shrink: 0;
+  }
+
+  .hb-bar {
+    width: 3px;
+    border-radius: 2px;
+    background: var(--border2);
+    transition: height 0.2s;
+  }
+  .hb-bar.up { background: var(--green); opacity: 0.8; }
+  .hb-bar.down { background: var(--red); opacity: 0.9; }
+  .hb-bar.warn { background: var(--orange); opacity: 0.8; }
+
+  /* Status badge */
+  .badge {
+    font-size: 10px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 3px 8px;
+    border-radius: 20px;
+    flex-shrink: 0;
+    letter-spacing: 0.03em;
+  }
+  .badge.up { background: var(--green-dim); color: var(--green); border: 0.5px solid var(--green-border); }
+  .badge.down { background: var(--red-dim); color: var(--red); border: 0.5px solid var(--red-border); }
+  .badge.warn { background: var(--orange-dim); color: var(--orange); border: 0.5px solid var(--orange-border); }
+  .badge.maint { background: var(--gray-dim); color: var(--gray); border: 0.5px solid rgba(108,108,138,0.25); }
+
+  /* Error */
+  .error-box {
+    margin: 12px 16px;
+    padding: 16px;
+    background: var(--red-dim);
+    border: 0.5px solid var(--red-border);
+    border-radius: var(--radius);
+    text-align: center;
+    color: var(--red);
+  }
+  .error-box svg { margin-bottom: 8px; opacity: 0.7; }
+  .error-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .error-msg { font-size: 12px; opacity: 0.7; line-height: 1.5; }
+
+  /* Empty */
+  .empty-box {
+    margin: 32px 16px;
+    text-align: center;
+    color: var(--text3);
+  }
+  .empty-box svg { margin-bottom: 12px; opacity: 0.4; }
+  .empty-box p { font-size: 13px; line-height: 1.6; }
+
+  /* Footer */
+  .footer {
+    padding: 20px 16px 32px;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+  }
+  .footer span { color: var(--green); }
+
+  /* Countdown bar */
+  .countdown-bar {
+    height: 2px;
+    background: var(--border);
+    margin: 8px 16px 0;
+    border-radius: 1px;
+    overflow: hidden;
+    display: none;
+  }
+  .countdown-bar.visible { display: block; }
+  .countdown-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 1px;
+    transition: width 1s linear;
+    opacity: 0.5;
+  }
+
+  /* Animations */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.6; }
+    50% { transform: scale(1.6); opacity: 0; }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* PWA safe area */
+  @supports (padding-bottom: env(safe-area-inset-bottom)) {
+    .footer { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#001a12" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+      </svg>
+    </div>
+    <div>
+      <div class="app-title">Estado de Servicios</div>
+      <div class="app-sub">Uptime Kuma</div>
+    </div>
+    <button class="refresh-btn" id="refreshBtn" onclick="loadStatus()" aria-label="Actualizar">
+      <svg id="refreshIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(232,232,240,0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/>
+      </svg>
+    </button>
+  </div>
+  <div class="url-row">
+    <input class="url-input" type="url" id="urlInput"
+      placeholder="http://host:3001/status/pagina"
+      value="http://soportefm.ddns.net:3001/status/status"
+      autocomplete="off" autocorrect="off" spellcheck="false"/>
+    <button class="load-btn" onclick="loadStatus()">Cargar</button>
+  </div>
+</div>
+
+<div id="content">
+  <div class="empty-box" style="margin-top:48px">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    <p>Ingresá la URL de tu página de<br>estado y tocá <strong>Cargar</strong></p>
+  </div>
+</div>
+
+<div class="countdown-bar" id="countdownBar">
+  <div class="countdown-fill" id="countdownFill" style="width:100%"></div>
+</div>
+
+<div class="footer" id="footer" style="display:none">
+  Actualización automática cada <span>30s</span> · Uptime Kuma
+</div>
+
+<script>
+let refreshTimer = null;
+let countdownTimer = null;
+
+function parseSlug(url) {
+  const m = url.match(/\/status\/([^/?#]+)/);
+  return m ? m[1] : null;
+}
+
+function getBase(url) {
+  try { return new URL(url).origin; } catch { return null; }
+}
+
+async function loadStatus() {
+  const raw = document.getElementById('urlInput').value.trim();
+  const slug = parseSlug(raw);
+  const base = getBase(raw);
+
+  if (!slug || !base) {
+    showError('URL inválida', 'Formato esperado:\nhttp://host:3001/status/nombre-pagina');
+    return;
+  }
+
+  setSpinning(true);
+  clearTimers();
+
+  try {
+    const [pageRes, hbRes] = await Promise.all([
+      fetch(`${base}/api/status-page/${slug}`, { cache: 'no-store' }),
+      fetch(`${base}/api/status-page/heartbeat/${slug}`, { cache: 'no-store' })
+    ]);
+
+    if (!pageRes.ok) throw new Error(`Estado HTTP ${pageRes.status}`);
+    if (!hbRes.ok) throw new Error(`Estado HTTP ${hbRes.status}`);
+
+    const page = await pageRes.json();
+    const hb = await hbRes.json();
+
+    render(page, hb, base, slug);
+    startCountdown(raw);
+  } catch(e) {
+    let msg = e.message;
+    if (e.message.includes('fetch') || e.message.includes('network') || e.message.toLowerCase().includes('failed')) {
+      msg = 'No se pudo conectar. Verificá que el servidor esté accesible desde tu celular y que la URL sea correcta.';
+    }
+    showError('Error de conexión', msg);
+  } finally {
+    setSpinning(false);
+  }
+}
+
+function render(page, hb, base, slug) {
+  const groups = page.publicGroupList || [];
+  const heartbeatList = hb.heartbeatList || {};
+
+  if (!groups.length) {
+    document.getElementById('content').innerHTML = `
+      <div class="empty-box" style="margin-top:32px">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+        <p>No se encontraron monitores en esta página de estado.</p>
+      </div>`;
+    return;
+  }
+
+  let totalUp = 0, totalDown = 0, totalWarn = 0;
+  const monitors = [];
+
+  groups.forEach(g => {
+    (g.monitorList || []).forEach(m => {
+      const beats = heartbeatList[m.id] || [];
+      const last = beats[beats.length - 1];
+      const status = last ? last.status : 0;
+      const ping = last ? last.ping : null;
+      if (status === 1) totalUp++;
+      else if (status === 2) totalWarn++;
+      else totalDown++;
+      monitors.push({ monitor: m, group: g, beats, status, ping });
+    });
+  });
+
+  // Overall status
+  let overallClass = 'ok', overallIcon = '', overallLabel = 'Todos los sistemas operativos';
+  if (totalDown > 0) {
+    overallClass = 'down';
+    overallLabel = totalDown === 1 ? '1 servicio caído' : `${totalDown} servicios caídos`;
+  } else if (totalWarn > 0) {
+    overallClass = 'warn';
+    overallLabel = 'Algunos servicios degradados';
+  }
+
+  const iconMap = {
+    ok: `<svg class="overall-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+    down: `<svg class="overall-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+    warn: `<svg class="overall-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`
+  };
+
+  let html = `
+    <div class="overall ${overallClass}">
+      ${iconMap[overallClass] || iconMap.ok}
+      <div class="overall-info">
+        <div class="overall-label">${overallLabel}</div>
+        <div class="overall-count">${monitors.length} monitores · ${new Date().toLocaleTimeString('es-AR', {hour:'2-digit',minute:'2-digit'})}</div>
+      </div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-num green">${totalUp}</div>
+        <div class="stat-label">Operativos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num red">${totalDown}</div>
+        <div class="stat-label">Caídos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num gray">${totalWarn}</div>
+        <div class="stat-label">Degradados</div>
+      </div>
+    </div>
+  `;
+
+  let lastGroup = null;
+  monitors.forEach(({ monitor, group, beats, status, ping }) => {
+    if (group.name !== lastGroup) {
+      html += `<div class="group-label">${esc(group.name || 'Servicios')}</div>`;
+      lastGroup = group.name;
+    }
+
+    const dotClass = status === 1 ? 'up' : status === 2 ? 'warn' : status === 3 ? 'maint' : 'down';
+    const badgeClass = dotClass;
+    const badgeText = status === 1 ? 'OK' : status === 2 ? 'LENTO' : status === 3 ? 'MANT' : 'CAÍDO';
+    const cardClass = status === 1 ? 'status-up' : status === 2 ? 'status-warn' : status === 3 ? 'status-maint' : 'status-down';
+
+    const recent = beats.slice(-24);
+    const barsHtml = recent.map(b => {
+      const bc = b.status === 1 ? 'up' : b.status === 2 ? 'warn' : 'down';
+      const h = b.status === 1 ? Math.min(22, 8 + (b.ping ? Math.min(b.ping / 20, 14) : 6)) : 6;
+      return `<div class="hb-bar ${bc}" style="height:${Math.round(h)}px"></div>`;
+    }).join('');
+
+    const pingText = ping !== null && ping !== undefined ? `${ping}ms` : '';
+    const uptimeVal = hb && hb.uptimeList && hb.uptimeList[monitor.id + '_24'] !== undefined
+      ? Math.round(hb.uptimeList[monitor.id + '_24'] * 100) + '%'
+      : '';
+
+    html += `
+      <div class="monitor ${cardClass}">
+        <div class="dot ${dotClass}"></div>
+        <div class="monitor-info">
+          <div class="monitor-name">${esc(monitor.name)}</div>
+          <div class="monitor-meta">
+            ${pingText ? `<span class="ping">${pingText}</span>` : ''}
+            ${uptimeVal ? `<span class="uptime-mini">↑${uptimeVal}</span>` : ''}
+          </div>
+        </div>
+        <div class="hb-bars">${barsHtml}</div>
+        <span class="badge ${badgeClass}">${badgeText}</span>
+      </div>`;
+  });
+
+  document.getElementById('content').innerHTML = html;
+  document.getElementById('footer').style.display = 'block';
+}
+
+function startCountdown(url) {
+  const bar = document.getElementById('countdownBar');
+  const fill = document.getElementById('countdownFill');
+  bar.classList.add('visible');
+  fill.style.width = '100%';
+  let pct = 100;
+  countdownTimer = setInterval(() => {
+    pct -= (100 / 30);
+    fill.style.width = Math.max(0, pct) + '%';
+  }, 1000);
+  refreshTimer = setInterval(() => {
+    pct = 100;
+    fill.style.width = '100%';
+    document.getElementById('urlInput').value = url;
+    loadStatus();
+  }, 30000);
+}
+
+function clearTimers() {
+  clearInterval(refreshTimer);
+  clearInterval(countdownTimer);
+  document.getElementById('countdownBar').classList.remove('visible');
+}
+
+function setSpinning(on) {
+  document.getElementById('refreshBtn').classList.toggle('spinning', on);
+}
+
+function showError(title, msg) {
+  document.getElementById('content').innerHTML = `
+    <div class="error-box">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="display:block;margin:0 auto 8px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <div class="error-title">${title}</div>
+      <div class="error-msg">${msg}</div>
+    </div>`;
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Auto-load on open
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('uk_url');
+  if (saved) document.getElementById('urlInput').value = saved;
+  loadStatus();
+});
+
+// Save URL on input
+document.getElementById('urlInput').addEventListener('change', e => {
+  localStorage.setItem('uk_url', e.target.value);
+});
+</script>
+</body>
+</html>
